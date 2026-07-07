@@ -13,15 +13,21 @@ targets=(); labels=(); icons=()
 sel=0
 tick=0
 
+# 최초 선택은 grid.sh가 상태 파일에 넣어둔 대상(그리드를 연 세션 기준)을 따른다
+cur_target=""
+[ -s "$state_file" ] && IFS='|' read -r cur_target _ < "$state_file"
+
 # 선택된 대상을 상태 파일에 기록 → 우측 프리뷰가 읽어간다.
 # 기록 후 프리뷰 판에 wake 키를 보내 1초 폴링 대기를 즉시 깨운다.
 # (macOS 기본 bash 3.2는 소수점 read timeout을 지원하지 않아 폴링 단축 불가)
 preview_pane=""
 publish() {
     if [ "${#targets[@]}" -gt 0 ]; then
-        printf '%s|%s\n' "${targets[$sel]}" "${labels[$sel]}" > "$state_file.tmp" \
+        cur_target="${targets[$sel]}"
+        printf '%s|%s\n' "$cur_target" "${labels[$sel]}" > "$state_file.tmp" \
             && mv "$state_file.tmp" "$state_file"       # 원자적 교체 (부분 읽기 방지)
     else
+        cur_target=""
         : > "$state_file"
     fi
     if [ -z "$preview_pane" ]; then
@@ -31,10 +37,10 @@ publish() {
     [ -n "$preview_pane" ] && tmux send-keys -t "$preview_pane" r 2>/dev/null
 }
 
-# Claude Code가 돌고 있는 판 재탐색 (이전 선택은 pane id 기준으로 유지)
+# Claude Code가 돌고 있는 판 재탐색 (선택은 pane id 기준으로 유지)
 scan() {
     local pane_id pane_tty sess win_idx pane_idx win_name path tty_short i
-    local prev_target="${targets[$sel]:-}"
+    local prev_target="$cur_target"
     targets=(); labels=()
     while IFS='|' read -r pane_id pane_tty sess win_idx pane_idx win_name path; do
         tty_short="${pane_tty#/dev/}"

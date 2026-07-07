@@ -30,6 +30,8 @@ run-shell /path/to/tmux-claude-grid/claude-grid.tmux
 | `Enter` | 해당 세션으로 점프 |
 | `q` | 닫기 |
 
+열 때 최초 선택은 그리드를 연 위치 기준이다: 지금 있는 판이 Claude면 그 판, 아니면 같은 세션의 첫 Claude 판, 없으면 목록 첫 항목.
+
 ## 상태 아이콘
 
 화면 하단 텍스트 기반 휴리스틱으로 Claude 상태를 추정한다.
