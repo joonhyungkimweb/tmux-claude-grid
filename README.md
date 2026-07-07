@@ -4,18 +4,33 @@ tmux 전체에서 실행 중인 Claude Code 세션을 한 화면에서 모아보
 좌측에 세션 목록(상태 아이콘 포함), 우측에 선택된 세션의 라이브 프리뷰를 보여준다.
 
 ```
-┌─ Claude Code 세션 ────┬─ misc:0.0 claude:HelloBanksalad ─────────────┐
-│ ● BSEF:1.0 feature    │                                              │
-│ ✳ misc:0.0 HelloBank… │   선택된 세션의 라이브 프리뷰 (1초 갱신)     │
-│ ● resume:0.0 resume   │                                              │
+┌─ Claude Code 세션 ────┬─ api:0.0 claude:api-server ──────────────────┐
+│ ● api:0.0 api-server  │                                              │
+│ ✳ web:1.0 frontend    │   선택된 세션의 라이브 프리뷰 (1초 갱신)     │
+│ ● infra:0.0 terraform │                                              │
 │                       │                                              │
 │ j/k 선택·Enter·q 닫기 │                                              │
 └───────────────────────┴──────────────────────────────────────────────┘
 ```
 
+## 요구사항
+
+- tmux 3.x (3.5에서 테스트)
+- macOS 기본 bash 3.2 호환 (별도 의존성 없음)
+
 ## 설치
 
+### TPM
+
 `~/.config/tmux/tmux.conf`에 추가:
+
+```tmux
+set -g @plugin 'joonhyungkimweb/tmux-claude-grid'
+```
+
+`prefix + I`로 설치.
+
+### 수동
 
 ```tmux
 run-shell /path/to/tmux-claude-grid/claude-grid.tmux
