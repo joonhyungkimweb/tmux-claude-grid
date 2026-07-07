@@ -1,0 +1,57 @@
+# tmux-claude-grid
+
+tmux 전체에서 실행 중인 Claude Code 세션을 한 화면에서 모아보는 플러그인.
+좌측에 세션 목록(상태 아이콘 포함), 우측에 선택된 세션의 라이브 프리뷰를 보여준다.
+
+```
+┌─ Claude Code 세션 ────┬─ misc:0.0 claude:HelloBanksalad ─────────────┐
+│ ● BSEF:1.0 feature    │                                              │
+│ ✳ misc:0.0 HelloBank… │   선택된 세션의 라이브 프리뷰 (1초 갱신)     │
+│ ● resume:0.0 resume   │                                              │
+│                       │                                              │
+│ j/k 선택·Enter·q 닫기 │                                              │
+└───────────────────────┴──────────────────────────────────────────────┘
+```
+
+## 설치
+
+`~/.config/tmux/tmux.conf`에 추가:
+
+```tmux
+run-shell /path/to/tmux-claude-grid/claude-grid.tmux
+```
+
+## 사용법
+
+| 키 | 동작 |
+|---|---|
+| `prefix + g` | 열기 / 닫기 (토글) |
+| `j`/`k`, `↑`/`↓`, `C-n`/`C-p` | 세션 선택 (끝에서 순환) |
+| `Enter` | 해당 세션으로 점프 |
+| `q` | 닫기 |
+
+## 상태 아이콘
+
+화면 하단 텍스트 기반 휴리스틱으로 Claude 상태를 추정한다.
+
+| 아이콘 | 상태 |
+|---|---|
+| `●` (초록) | 입력 대기 (작업 완료, 유휴) |
+| `❓` (빨강) | 확인 필요 (권한/질문 프롬프트) |
+| `✳` (회색) | 작업 중 |
+| `✖` | 세션 종료됨 |
+
+## 설정
+
+```tmux
+set -g @claude-grid-key "g"   # 바인딩 키 변경 (run-shell 줄보다 위에)
+```
+
+## 구조
+
+- `claude-grid.tmux` — 진입점, 키 바인딩 등록
+- `scripts/grid.sh` — 각 판의 tty에서 claude 프로세스 탐색, 목록|프리뷰 윈도우 생성
+- `scripts/list.sh` — 좌측 목록 UI. 선택된 판 id를 상태 파일에 기록하고 프리뷰를 wake
+- `scripts/preview.sh` — 우측 프리뷰. 상태 파일이 가리키는 판을 `capture-pane`으로 미러링
+
+프리뷰는 읽기 전용이며 원본 세션에 어떤 영향도 주지 않는다.

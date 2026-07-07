@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# 실행 중인 Claude Code 판(pane)들을 찾아
+# "좌측 목록 | 우측 프리뷰" 레이아웃의 윈도우를 만든다.
+set -u
+CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GRID_NAME="claude-grid"
+
+# ── 토글: 이미 그리드 윈도우에 있으면 닫고 종료 ──────────────────────
+current_win_name="$(tmux display-message -p '#{window_name}')"
+if [ "$current_win_name" = "$GRID_NAME" ]; then
+    tmux kill-window
+    exit 0
+fi
+
+# 기존 그리드 윈도우가 있으면 제거 (현재 세션 기준)
+tmux kill-window -t "=$GRID_NAME" 2>/dev/null
+
+# ── Claude Code가 돌고 있는 판 찾기 ─────────────────────────────────
+# 각 판의 tty에 붙은 프로세스 목록에서 claude를 찾는다
+targets=()
+labels=()
+while IFS='|' read -r pane_id pane_tty sess win_idx pane_idx win_name path; do
+    tty_short="${pane_tty#/dev/}"
+    if ps -o args= -t "$tty_short" 2>/dev/null \
+        | grep -Eq '(^|[ /])claude([ ]|$)' ; then
+        targets+=("$pane_id")
+        labels+=("${sess}:${win_idx}.${pane_idx} ${win_name} (${path##*/})")
+    fi
+done < <(tmux list-panes -a -F '#{pane_id}|#{pane_tty}|#{session_name}|#{window_index}|#{pane_index}|#{window_name}|#{pane_current_path}')
+
+if [ "${#targets[@]}" -eq 0 ]; then
+    tmux display-message "claude-grid: 실행 중인 Claude Code 세션이 없습니다"
+    exit 0
+fi
+
+# ── 좌측 목록 | 우측 프리뷰 윈도우 생성 ─────────────────────────────
+# 선택 상태는 임시 파일로 전달 (list.sh가 쓰고 preview.sh가 읽는다)
+state_file="$(mktemp "${TMPDIR:-/tmp}/claude-grid.XXXXXX")"
+printf '%s|%s\n' "${targets[0]}" "${labels[0]}" > "$state_file"
+
+read -r grid_win list_pane < <(tmux new-window -n "$GRID_NAME" -P -F '#{window_id} #{pane_id}' \
+    "$(printf '%q %q' "$CURRENT_DIR/list.sh" "$state_file")")
+tmux split-window -t "$grid_win" -h -l '68%' \
+    "$(printf '%q %q' "$CURRENT_DIR/preview.sh" "$state_file")"
+
+# 그리드 윈도우에서만 활성 판 테두리 강조 + 보더 상단 라벨
+tmux set-window-option -t "$grid_win" pane-active-border-style 'fg=colour214,bold'
+tmux set-window-option -t "$grid_win" pane-border-style 'fg=colour240'
+tmux set-window-option -t "$grid_win" pane-border-status top
+tmux set-window-option -t "$grid_win" pane-border-format \
+    '#{?pane_active,#[fg=colour214 bold],#[fg=colour245]} #{pane_title} #[default]'
+
+tmux select-pane -t "$list_pane"
