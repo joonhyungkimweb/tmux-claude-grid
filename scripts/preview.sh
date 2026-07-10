@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # 우측 프리뷰 판: 상태 파일이 가리키는 대상 판을 1초마다 캡처해 보여준다.
-#   q → 그리드 닫기
+#   q → 스위처 닫기
 set -u
 state_file="$1"
 
-# 그리드 윈도우 id는 자기 판($TMUX_PANE) 기준으로 확보해 둔다.
-grid_win="$(tmux display-message -pt "$TMUX_PANE" '#{window_id}')"
+# 스위처 윈도우 id는 자기 판($TMUX_PANE) 기준으로 확보해 둔다.
+switcher_win="$(tmux display-message -pt "$TMUX_PANE" '#{window_id}')"
 
 cur_label=""
 
@@ -44,7 +44,7 @@ while true; do
     render
     if read -rsn1 -t 1 key; then
         case "$key" in
-            q|Q) tmux kill-window -t "$grid_win" ;;
+            q|Q) tmux kill-window -t "$switcher_win" ;;
         esac
     fi
 done

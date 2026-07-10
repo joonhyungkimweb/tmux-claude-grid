@@ -5,15 +5,15 @@
 set -u
 state_file="$1"
 
-# 그리드 윈도우 id는 이동 전에 자기 판($TMUX_PANE) 기준으로 확보해 둔다.
-grid_win="$(tmux display-message -pt "$TMUX_PANE" '#{window_id}')"
+# 스위처 윈도우 id는 이동 전에 자기 판($TMUX_PANE) 기준으로 확보해 둔다.
+switcher_win="$(tmux display-message -pt "$TMUX_PANE" '#{window_id}')"
 tmux select-pane -T 'Claude Code 세션' -t "$TMUX_PANE" 2>/dev/null
 
 targets=(); labels=(); icons=()
 sel=0
 tick=0
 
-# 최초 선택은 grid.sh가 상태 파일에 넣어둔 대상(그리드를 연 세션 기준)을 따른다
+# 최초 선택은 switcher.sh가 상태 파일에 넣어둔 대상(스위처를 연 세션 기준)을 따른다
 cur_target=""
 [ -s "$state_file" ] && IFS='|' read -r cur_target _ < "$state_file"
 
@@ -31,7 +31,7 @@ publish() {
         : > "$state_file"
     fi
     if [ -z "$preview_pane" ]; then
-        preview_pane="$(tmux list-panes -t "$grid_win" -F '#{pane_id}' \
+        preview_pane="$(tmux list-panes -t "$switcher_win" -F '#{pane_id}' \
             | grep -v "^${TMUX_PANE}\$" | head -1)"
     fi
     [ -n "$preview_pane" ] && tmux send-keys -t "$preview_pane" r 2>/dev/null
@@ -116,7 +116,7 @@ jump() {
     tmux switch-client -t "$sess"
     tmux select-window -t "${sess}:${win}"
     tmux select-pane -t "$target"
-    tmux kill-window -t "$grid_win" 2>/dev/null
+    tmux kill-window -t "$switcher_win" 2>/dev/null
 }
 
 printf '\033[?25l\033[?7l'                  # 커서 숨김 + autowrap 끔
@@ -139,7 +139,7 @@ while true; do
             k|$'\x10'|$'\x1b[A')                                        # k / C-p / ↑ (처음에서 끝으로 순환)
                 [ "${#targets[@]}" -gt 0 ] && { sel=$(( (sel - 1 + ${#targets[@]}) % ${#targets[@]} )); publish; } ;;
             "")  jump ;;                            # Enter
-            q|Q) tmux kill-window -t "$grid_win" ;;
+            q|Q) tmux kill-window -t "$switcher_win" ;;
         esac
         continue    # 키 입력 직후엔 무거운 갱신 없이 바로 다시 그린다
     fi
