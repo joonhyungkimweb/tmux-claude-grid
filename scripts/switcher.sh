@@ -7,17 +7,35 @@
 set -u
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
-# Claude Code가 돌고 있는 판 탐색 → "pane_id \t session \t 표시라벨" 출력
+# 대상 에이전트(기본 claude|codex)가 돌고 있는 판 탐색
+#   → "pane_id \t session \t 표시라벨" 출력
+# 에이전트 → 세션명 순으로 정렬해 같은 에이전트·세션끼리 묶이게 하고,
+# 라벨 맨 앞에 에이전트명을 고유 색으로 표시한다 (fzf --ansi가 렌더링).
 list() {
-    local pane_id pane_tty sess win_idx pane_idx win_name path tty_short
-    while IFS='|' read -r pane_id pane_tty sess win_idx pane_idx win_name path; do
-        tty_short="${pane_tty#/dev/}"
-        ps -o args= -t "$tty_short" 2>/dev/null \
-            | grep -Eq '(^|[ /])claude([ ]|$)' || continue
-        printf '%s\t%s\t%s:%s.%s %s (%s)\n' \
-            "$pane_id" "$sess" \
+    local procs pane_id pane_tty sess win_idx pane_idx win_name path
+    local tty_short agent color
+    procs="$(tmux show-option -gqv '@claude-switcher-procs')"
+    procs="${procs:-claude|codex}"
+    while IFS='|' read -r agent pane_id sess win_idx pane_idx win_name path; do
+        case "$agent" in
+            claude) color=$'\033[1;38;5;214m' ;;
+            codex)  color=$'\033[1;38;5;111m' ;;
+            *)      color=$'\033[1;38;5;245m' ;;
+        esac
+        printf '%s\t%s\t%s%-6s\033[0m \033[38;5;110m%s\033[0m:%s.%s %s (%s)\n' \
+            "$pane_id" "$sess" "$color" "$agent" \
             "$sess" "$win_idx" "$pane_idx" "$win_name" "${path##*/}"
-    done < <(tmux list-panes -a -F '#{pane_id}|#{pane_tty}|#{session_name}|#{window_index}|#{pane_index}|#{window_name}|#{pane_current_path}')
+    done < <(while IFS='|' read -r pane_id pane_tty sess win_idx pane_idx win_name path; do
+        tty_short="${pane_tty#/dev/}"
+        agent="$(ps -o args= -t "$tty_short" 2>/dev/null \
+            | grep -Eo "(^|[ /])(${procs})([ ]|\$)" \
+            | head -1 | tr -d ' /' )"
+        [ -n "$agent" ] || continue
+        printf '%s|%s|%s|%s|%s|%s|%s\n' \
+            "$agent" "$pane_id" "$sess" "$win_idx" "$pane_idx" "$win_name" "$path"
+    done < <(tmux list-panes -a \
+        -F '#{pane_id}|#{pane_tty}|#{session_name}|#{window_index}|#{pane_index}|#{window_name}|#{pane_current_path}') \
+        | sort -t'|' -k1,1 -k3,3 -s)
 }
 
 # 일정 간격(기본 0.5초)으로 대상 판을 캡처해 프리뷰 높이에 딱 맞는 프레임으로 출력한다.
@@ -67,7 +85,7 @@ pick() {
     lines="$(list)"
     [ -n "$lines" ] || exit 0                   # 런처 점검 이후 모두 종료된 경우
 
-    # 최초 선택: 지금 있는 판 그 자체 > 같은 세션의 첫 Claude 판 > 목록 첫 항목
+    # 최초 선택: 지금 있는 판 그 자체 > 같은 세션의 첫 에이전트 판 > 첫 항목
     init=""
     sess_match=""
     i=0
