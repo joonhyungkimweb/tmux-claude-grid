@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# claude-switcher: tmux 전체에서 실행 중인 Claude Code 판을 fzf 팝업으로 골라 점프
+# agent-switcher: tmux 전체에서 실행 중인 CLI 에이전트(Claude Code, Codex 등) 판을 fzf 팝업으로 골라 점프
 #   switcher.sh              → 런처: 사전 점검 후 display-popup 열기 (키 바인딩이 호출)
 #   switcher.sh pick <s> <p> → 팝업 내부: fzf 목록 + 프리뷰 (s/p = 연 위치의 세션/판)
 #   switcher.sh list         → 목록 한 줄씩 출력 (fzf 최초 목록·ctrl-r reload용)
@@ -14,7 +14,7 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 list() {
     local procs pane_id pane_tty sess win_idx pane_idx win_name path
     local tty_short agent color
-    procs="$(tmux show-option -gqv '@claude-switcher-procs')"
+    procs="$(tmux show-option -gqv '@agent-switcher-procs')"
     procs="${procs:-claude|codex}"
     while IFS='|' read -r agent pane_id sess win_idx pane_idx win_name path; do
         case "$agent" in
@@ -44,7 +44,7 @@ list() {
 preview() {
     local target="$1" rows frame alive n i interval
     rows="${FZF_PREVIEW_LINES:-40}"
-    interval="$(tmux show-option -gqv '@claude-switcher-preview-interval')"
+    interval="$(tmux show-option -gqv '@agent-switcher-preview-interval')"
     interval="${interval:-0.5}"
     while true; do
         alive=1
@@ -102,7 +102,7 @@ pick() {
         --ansi --no-multi --track --sync \
         --delimiter=$'\t' --with-nth=3 \
         --layout=reverse --info=hidden \
-        --prompt='Claude Code ❯ ' \
+        --prompt='Agent ❯ ' \
         --header='enter 이동 · esc 닫기 · ctrl-r 새로고침' \
         --preview="$(printf '%q preview {1}' "$SELF")" \
         --preview-window='right,68%,border-left,follow,noinfo' \
@@ -114,11 +114,11 @@ pick() {
 
 main() {
     if ! command -v fzf >/dev/null 2>&1; then
-        tmux display-message "claude-switcher: fzf가 필요합니다 (brew install fzf)"
+        tmux display-message "agent-switcher: fzf가 필요합니다 (brew install fzf)"
         exit 0
     fi
     if [ -z "$(list)" ]; then
-        tmux display-message "claude-switcher: 실행 중인 Claude Code 세션이 없습니다"
+        tmux display-message "agent-switcher: 실행 중인 에이전트 세션이 없습니다"
         exit 0
     fi
 
@@ -126,8 +126,8 @@ main() {
     IFS='|' read -r origin_sess origin_pane \
         < <(tmux display-message -p '#{session_name}|#{pane_id}')
 
-    width="$(tmux show-option -gqv '@claude-switcher-popup-width')"
-    height="$(tmux show-option -gqv '@claude-switcher-popup-height')"
+    width="$(tmux show-option -gqv '@agent-switcher-popup-width')"
+    height="$(tmux show-option -gqv '@agent-switcher-popup-height')"
     tmux display-popup -E -w "${width:-90%}" -h "${height:-80%}" \
         "$(printf '%q pick %q %q' "$SELF" "$origin_sess" "$origin_pane")"
 }
