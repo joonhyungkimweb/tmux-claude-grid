@@ -7,38 +7,15 @@
 set -u
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
-# 화면 하단부 텍스트로 Claude 상태를 추정하는 휴리스틱
-#   ● 입력 대기 / ✳ 작업 중 / ❓ 확인 필요
-icon_for() {
-    local plain
-    plain="$(tmux capture-pane -pet "$1" 2>/dev/null)" || { printf '✖'; return; }
-    plain="$(printf '%s' "$plain" | tail -n 20 | sed $'s/\x1b\\[[0-9;]*m//g')"
-    if printf '%s' "$plain" | grep -q 'Do you want'; then
-        printf '❓'
-    elif printf '%s' "$plain" | grep -Eq 'esc to interrupt|… \([0-9]'; then
-        printf '✳'
-    else
-        printf '●'
-    fi
-}
-
 # Claude Code가 돌고 있는 판 탐색 → "pane_id \t session \t 표시라벨" 출력
-# 표시 라벨의 아이콘 색은 ANSI로 넣고 fzf --ansi가 렌더링한다
 list() {
-    local pane_id pane_tty sess win_idx pane_idx win_name path tty_short icon color
+    local pane_id pane_tty sess win_idx pane_idx win_name path tty_short
     while IFS='|' read -r pane_id pane_tty sess win_idx pane_idx win_name path; do
         tty_short="${pane_tty#/dev/}"
         ps -o args= -t "$tty_short" 2>/dev/null \
             | grep -Eq '(^|[ /])claude([ ]|$)' || continue
-        icon="$(icon_for "$pane_id")"
-        case "$icon" in
-            ●) color=$'\033[38;5;114m' ;;
-            ❓) color=$'\033[38;5;203m' ;;
-            ✖) color=$'\033[38;5;240m' ;;
-            *) color=$'\033[38;5;245m' ;;
-        esac
-        printf '%s\t%s\t%s%s\033[0m %s:%s.%s %s (%s)\n' \
-            "$pane_id" "$sess" "$color" "$icon" \
+        printf '%s\t%s\t%s:%s.%s %s (%s)\n' \
+            "$pane_id" "$sess" \
             "$sess" "$win_idx" "$pane_idx" "$win_name" "${path##*/}"
     done < <(tmux list-panes -a -F '#{pane_id}|#{pane_tty}|#{session_name}|#{window_index}|#{pane_index}|#{window_name}|#{pane_current_path}')
 }
