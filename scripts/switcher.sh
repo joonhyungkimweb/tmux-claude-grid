@@ -97,8 +97,9 @@ pick() {
     init="${init:-${sess_match:-1}}"
 
     # --track: ctrl-r로 목록을 다시 읽어도 현재 선택을 유지
+    # --sync: 목록을 다 읽은 뒤 시작해야 start:pos(최초 선택)가 적용된다
     selected="$(printf '%s\n' "$lines" | fzf \
-        --ansi --no-multi --track \
+        --ansi --no-multi --track --sync \
         --delimiter=$'\t' --with-nth=3 \
         --layout=reverse --info=hidden \
         --prompt='Claude Code ❯ ' \
