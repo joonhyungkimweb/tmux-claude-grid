@@ -40,9 +40,17 @@ run-shell /path/to/tmux-agent-switcher/agent-switcher.tmux
 
 ## 사용법
 
+tmux 명령 프롬프트(`prefix + :`)에서 실행:
+
+```tmux
+agent-switcher
+```
+
+원한다면 `@agent-switcher-key`를 설정해 단축키로도 실행할 수 있다.
+
 | 키 | 동작 |
 |---|---|
-| `prefix + S` | 팝업 열기 |
+| `prefix + 설정한 키` | 팝업 열기 |
 | 타이핑 | 퍼지 검색으로 목록 필터 |
 | `↑`/`↓`, `C-n`/`C-p`, `C-j`/`C-k` | 세션 선택 |
 | `Enter` | 해당 세션으로 점프 |
@@ -54,16 +62,18 @@ run-shell /path/to/tmux-agent-switcher/agent-switcher.tmux
 ## 설정
 
 ```tmux
-set -g @agent-switcher-key "g"             # 바인딩 키 변경, 기본 S (run-shell 줄보다 위에)
+set -g @agent-switcher-key "g"             # 바인딩 키 (미설정 시 바인딩하지 않음)
 set -g @agent-switcher-popup-width "90%"   # 팝업 너비 (기본 90%)
 set -g @agent-switcher-popup-height "80%"  # 팝업 높이 (기본 80%)
 set -g @agent-switcher-preview-interval "0.2"  # 프리뷰 갱신 간격 초 (기본 0.5)
 set -g @agent-switcher-procs "claude|codex|aider"  # 탐지할 프로세스 (기본 claude|codex)
 ```
 
+`@agent-switcher-key`는 수동 설치 시 `run-shell` 줄보다 위에 설정해야 한다.
+
 ## 구조
 
-- `agent-switcher.tmux` — 진입점, 키 바인딩 등록
+- `agent-switcher.tmux` — 진입점, `agent-switcher` 명령 및 선택적 키 바인딩 등록
 - `scripts/switcher.sh` — 단일 스크립트. 서브커맨드로 동작:
   - (기본) 런처: fzf/세션 존재 점검 후 `display-popup` 열기
   - `pick` — 팝업 내부에서 fzf 실행, 선택 시 해당 판으로 점프
